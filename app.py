@@ -34,6 +34,12 @@ class ScoreIn(BaseModel):
     s2: int | None = None
 
 
+class RestoreIn(BaseModel):
+    settings: StartIn
+    matches: list[dict] = Field(default_factory=list)
+    scores: dict[str, dict] = Field(default_factory=dict)
+
+
 def create_app(db_path: str | None = None) -> FastAPI:
     store = Store(db_path or os.environ.get("DB_PATH", DEFAULT_DB_PATH))
     app = FastAPI(
@@ -91,6 +97,19 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.post("/api/scores/reset")
     def reset_scores():
         return store.reset_scores()
+
+    @app.post("/api/restore")
+    def restore(payload: RestoreIn):
+        s = payload.settings
+        return store.restore(
+            mode=s.mode,
+            player_count=s.playerCount,
+            match_count=s.matchCount,
+            target_points=s.targetPoints,
+            names=s.names,
+            matches=payload.matches,
+            scores=payload.scores,
+        )
 
     @app.get("/favicon.ico")
     def favicon():

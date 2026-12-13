@@ -9,6 +9,7 @@ import pytest
 import uvicorn
 
 from app import create_app
+from league import generate_schedule
 
 
 def _free_port() -> int:
@@ -36,6 +37,33 @@ def base_url(tmp_path):
     yield url
     server.should_exit = True
     thread.join(timeout=5)
+
+
+@pytest.fixture()
+def make_server(tmp_path):
+    """Start extra servers, each with its own SQLite file (simulates a restart)."""
+    servers = []
+
+    def _make(name: str) -> str:
+        app = create_app(str(tmp_path / name))
+        port = _free_port()
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        servers.append((server, thread))
+        url = f"http://127.0.0.1:{port}"
+        for _ in range(200):
+            try:
+                httpx.get(url + "/api/health", timeout=0.5)
+                return url
+            except Exception:
+                time.sleep(0.05)
+        raise RuntimeError("server did not start")
+
+    yield _make
+    for server, thread in servers:  # pragma: no cover - defensive
+        server.should_exit = True
+        thread.join(timeout=5)
 
 
 def _start(url, **overrides):
@@ -221,3 +249,82 @@ def test_settings_change_on_start_rebuilds_the_schedule(base_url):
     assert rebuilt["settings"]["playerCount"] == 8
     assert len(rebuilt["matches"]) == rebuilt["settings"]["matchCount"]
     assert rebuilt["scores"] == {}
+
+
+def test_restore_brings_back_a_snapshot_after_a_server_reset(make_server):
+    old = make_server("before.db")
+    _start(old)
+    httpx.put(old + "/api/matches/0/score", json={"s1": 21, "s2": 19}, timeout=10)
+    httpx.put(old + "/api/matches/4/score", json={"s1": 15, "s2": 13}, timeout=10)
+    snapshot = httpx.get(old + "/api/state", timeout=10).json()
+    assert snapshot["scores"]["0"] == {"s1": 21, "s2": 19}
+
+    # a fresh SQLite file, like a restarted free instance
+    new = make_server("after.db")
+    fresh = httpx.get(new + "/api/state", timeout=10).json()
+    assert fresh["started"] is False and fresh["matches"] == []
+
+    res = httpx.post(
+        new + "/api/restore",
+        json={
+            "settings": snapshot["settings"],
+            "matches": snapshot["matches"],
+            "scores": snapshot["scores"],
+        },
+        timeout=10,
+    )
+    assert res.status_code == 200, res.text
+    restored = res.json()
+    assert restored["started"] is True
+    assert restored["matches"] == snapshot["matches"]
+    assert restored["scores"] == snapshot["scores"]
+    assert restored["settings"] == snapshot["settings"]
+
+
+def test_restore_refuses_to_overwrite_a_running_league(base_url):
+    data = _start(base_url)
+    res = httpx.post(
+        base_url + "/api/restore",
+        json={"settings": data["settings"], "matches": data["matches"], "scores": {}},
+        timeout=10,
+    )
+    assert res.status_code == 409
+
+
+def test_restore_validates_the_snapshot(base_url):
+    settings = {
+        "mode": "doubles",
+        "playerCount": 6,
+        "matchCount": 15,
+        "targetPoints": 11,
+        "names": list("ABCDEFGHIJKL"),
+    }
+    short = httpx.post(
+        base_url + "/api/restore",
+        json={"settings": settings, "matches": [{"team1": [0, 1], "team2": [2, 3]}], "scores": {}},
+        timeout=10,
+    )
+    assert short.status_code == 422
+
+    repeated = httpx.post(
+        base_url + "/api/restore",
+        json={
+            "settings": settings,
+            "matches": [{"team1": [0, 0], "team2": [2, 3]}] * 15,
+            "scores": {},
+        },
+        timeout=10,
+    )
+    assert repeated.status_code == 422
+
+    # a valid shape, but with an impossible score
+    good = httpx.post(
+        base_url + "/api/restore",
+        json={
+            "settings": settings,
+            "matches": generate_schedule("doubles", 6, 15),
+            "scores": {"0": {"s1": 120, "s2": 3}},
+        },
+        timeout=10,
+    )
+    assert good.status_code == 422

@@ -492,6 +492,24 @@
 
   .confirm-bar.show { display: flex; }
 
+  .recover-card {
+    border-color: #fbbf24;
+    background: #fffbeb;
+  }
+  @media (prefers-color-scheme: dark) {
+    .recover-card {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.08);
+    }
+  }
+
+  .recover-text {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
   .rank-table {
     width: 100%;
     border-collapse: collapse;
@@ -718,6 +736,19 @@
     </div>
   </div>
 
+  <div class="container hidden" id="recoverWrap">
+    <section class="card recover-card" aria-label="기록 복구">
+      <div class="card-head">
+        <h2 class="card-title">⚠️ 서버 기록이 비어 있습니다</h2>
+      </div>
+      <p class="recover-text" id="recoverMsg"></p>
+      <div class="btn-group">
+        <button type="button" class="btn primary" onclick="restoreSnapshot()">이 기기의 기록으로 복구</button>
+        <button type="button" class="btn" onclick="dismissSnapshot()">무시하고 새로 시작</button>
+      </div>
+    </section>
+  </div>
+
   <!-- 1단계: 경기 방식 & 선수 이름 입력 -->
   <main class="container" id="setupView">
     <section class="card" aria-label="리그 설정">
@@ -823,6 +854,7 @@ const API_BASE = "";
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const PER_MATCH = { singles: 2, doubles: 4 };
 const POLL_MS = 5000;
+const SNAP_KEY = "badminton_league_snapshot_v1";
 
 const st = {
   mode: "doubles",
@@ -891,6 +923,89 @@ function applyState(data) {
   st.scores = data.scores && typeof data.scores === "object" ? data.scores : {};
   baseCfg = { mode: st.mode, playerCount: st.playerCount, matchCount: st.matchCount };
   overlayPending();
+  saveLocalSnapshot();
+}
+
+/* Snapshot of the league this browser last saw. Render's free instance wipes its
+   SQLite file on restart, so any device that shows the league can put it back. */
+let lastSnapSig = "";
+
+function saveLocalSnapshot() {
+  if (!st.started || !st.matches.length) return;
+  const sig = `${version}|${st.matches.length}|${st.names.join(",")}|${JSON.stringify(st.scores)}`;
+  if (sig === lastSnapSig) return;
+  try {
+    localStorage.setItem(SNAP_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      version: version,
+      settings: {
+        mode: st.mode,
+        playerCount: st.playerCount,
+        matchCount: st.matchCount,
+        targetPoints: st.targetPoints,
+        names: st.names.slice()
+      },
+      matches: st.matches,
+      scores: st.scores
+    }));
+    lastSnapSig = sig;
+  } catch (e) { /* private mode or quota */ }
+}
+
+function readSnapshot() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || "null");
+    if (!snap || !snap.settings || !Array.isArray(snap.matches) || !snap.matches.length) return null;
+    return snap;
+  } catch (e) {
+    return null;
+  }
+}
+
+function offerSnapshot(serverVersion) {
+  const snap = readSnapshot();
+  if (!snap) return;
+  if (typeof serverVersion === "number" && typeof snap.version === "number" && snap.version < serverVersion) return;
+  const scored = Object.keys(snap.scores || {}).length;
+  const when = new Date(snap.savedAt || Date.now());
+  const hh = String(when.getHours()).padStart(2, "0");
+  const mm = String(when.getMinutes()).padStart(2, "0");
+  $("recoverMsg").textContent = `${hh}:${mm}에 이 기기에 저장된 기록(${snap.matches.length}경기 · 점수 ${scored}개)이 있습니다. `
+    + "무료 서버가 재시작되면 서버의 기록이 비워지므로, 이 기록으로 되살리거나 무시하고 새로 시작할 수 있어요.";
+  $("recoverWrap").classList.remove("hidden");
+}
+
+function dismissSnapshot() {
+  try { localStorage.removeItem(SNAP_KEY); } catch (e) { /* ignore */ }
+  lastSnapSig = "";
+  $("recoverWrap").classList.add("hidden");
+}
+
+async function restoreSnapshot() {
+  const snap = readSnapshot();
+  if (!snap) {
+    $("recoverWrap").classList.add("hidden");
+    return;
+  }
+  setSync("busy");
+  try {
+    const data = await apiSend("POST", "/api/restore", {
+      settings: snap.settings,
+      matches: snap.matches,
+      scores: snap.scores || {}
+    });
+    version = data.version;
+    applyState(data);
+    $("recoverWrap").classList.add("hidden");
+    screen = "board";
+    structureSig = "";
+    render();
+    setSync("ok");
+    toast("이 기기에 저장된 기록으로 복구했습니다.");
+  } catch (err) {
+    setSync("err");
+    toast("복구하지 못했습니다: " + err.message, true);
+  }
 }
 
 function overlayPending() {
@@ -1308,6 +1423,7 @@ function renderBoardData() {
     structureSig = sig;
   }
   updateMatchCards();
+  saveLocalSnapshot();
 }
 
 function render() {
@@ -1516,13 +1632,24 @@ async function flushPending() {
       setSync("busy");
       try {
         const data = await apiSend("PUT", `/api/matches/${idx}/score`, patch);
-        pendingPatches.delete(idx);
         version = data.version;
         if (!st.scores[idx]) st.scores[idx] = { s1: "", s2: "" };
         if (data.match) {
           st.scores[idx].s1 = data.match.s1;
           st.scores[idx].s2 = data.match.s2;
         }
+        // Another keystroke for this match may have arrived while the request
+        // was in flight: drop only the fields that were just sent unchanged.
+        const current = pendingPatches.get(idx);
+        if (current) {
+          const left = Object.assign({}, current);
+          Object.keys(patch).forEach(k => {
+            if (left[k] === patch[k]) delete left[k];
+          });
+          if (Object.keys(left).length) pendingPatches.set(idx, left);
+          else pendingPatches.delete(idx);
+        }
+        overlayPending();
         renderBoardData();
         setSync("ok");
       } catch (err) {
@@ -1559,6 +1686,7 @@ async function poll() {
       render();
       hideBoot();
       setSync("ok");
+      if (!data.started && !data.matches.length) offerSnapshot(data.version);
     } else if (data.version !== version) {
       if (screen === "board") {
         applyState(data);
@@ -1568,6 +1696,7 @@ async function poll() {
           structureSig = "";
           render();
           toast("서버에 리그 정보가 없습니다. 다시 설정해 주세요.", true);
+          offerSnapshot(data.version);
         } else {
           renderBoardData();
         }

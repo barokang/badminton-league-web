@@ -18,6 +18,7 @@ from datetime import datetime, timezone, timedelta
 from league import (
     LETTERS,
     MODES,
+    PER_MATCH,
     TARGET_POINTS,
     default_match_count,
     generate_schedule,
@@ -274,6 +275,83 @@ class Store:
     def reset_scores(self) -> dict:
         with self.write() as conn:
             conn.execute("DELETE FROM scores")
+        return self.get_state()
+
+    def restore(self, mode, player_count, match_count, target_points, names, matches, scores) -> dict:
+        """Put back a league snapshot saved by a client (used after the free
+        instance restarts and wipes its SQLite file). Refuses when a league is
+        already running so a stale browser copy cannot overwrite live play."""
+        mode, player_count, match_count, target_points, names = self.validate_settings(
+            mode, player_count, match_count, target_points, names
+        )
+        per = PER_MATCH[mode]
+        team_size = per // 2
+        if not isinstance(matches, list) or len(matches) != match_count:
+            raise ApiError(422, f"matches must contain exactly {match_count} matches")
+
+        cleaned: list[tuple[list[int], list[int]]] = []
+        appearances = [0] * player_count
+        for i, match in enumerate(matches):
+            if not isinstance(match, dict):
+                raise ApiError(422, f"match {i} is malformed")
+            try:
+                team1 = [int(p) for p in match["team1"]]
+                team2 = [int(p) for p in match["team2"]]
+            except (KeyError, TypeError, ValueError):
+                raise ApiError(422, f"match {i} is malformed") from None
+            if len(team1) != team_size or len(team2) != team_size:
+                raise ApiError(422, f"match {i} has the wrong number of players")
+            players = team1 + team2
+            if len(set(players)) != per or any(p < 0 or p >= player_count for p in players):
+                raise ApiError(422, f"match {i} repeats or misnumbers a player")
+            for p in players:
+                appearances[p] += 1
+            cleaned.append((team1, team2))
+        expected = (match_count * per) // player_count
+        if set(appearances) != {expected}:
+            raise ApiError(422, "every player must play the same number of games")
+
+        clean_scores: dict[int, tuple[str, str]] = {}
+        if not isinstance(scores, dict):
+            raise ApiError(422, "scores must be an object")
+        for key, value in scores.items():
+            try:
+                idx = int(key)
+            except (TypeError, ValueError):
+                raise ApiError(422, "score keys must be match numbers") from None
+            if idx < 0 or idx >= match_count or not isinstance(value, dict):
+                raise ApiError(422, f"score {key} is out of range")
+            encoded = []
+            for field in ("s1", "s2"):
+                raw = value.get(field, "")
+                if raw == "" or raw is None:
+                    encoded.append("")
+                    continue
+                if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= 99:
+                    raise ApiError(422, f"score {key}.{field} must be between 0 and 99")
+                encoded.append(str(raw))
+            clean_scores[idx] = (encoded[0], encoded[1])
+
+        with self.write() as conn:
+            row = conn.execute("SELECT started FROM league WHERE id = 1").fetchone()
+            if row["started"]:
+                raise ApiError(409, "이미 진행 중인 리그가 있어 저장된 기록을 복구할 수 없습니다")
+            conn.execute(
+                "UPDATE league SET mode = ?, player_count = ?, match_count = ?, target_points = ?,"
+                " names = ?, started = 1, updated_at = ? WHERE id = 1",
+                (mode, player_count, match_count, target_points, json.dumps(names), _now()),
+            )
+            conn.execute("DELETE FROM matches")
+            conn.execute("DELETE FROM scores")
+            conn.executemany(
+                "INSERT INTO matches(idx, team1, team2) VALUES (?, ?, ?)",
+                [(i, json.dumps(t1), json.dumps(t2)) for i, (t1, t2) in enumerate(cleaned)],
+            )
+            if clean_scores:
+                conn.executemany(
+                    "INSERT INTO scores(idx, s1, s2) VALUES (?, ?, ?)",
+                    [(i, s1, s2) for i, (s1, s2) in clean_scores.items()],
+                )
         return self.get_state()
 
     def health(self) -> dict:
