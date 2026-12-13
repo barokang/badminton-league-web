@@ -148,29 +148,6 @@
     white-space: nowrap;
   }
 
-  .sync-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    padding: 5px 10px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  .sync-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #a3e635;
-    box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.22);
-  }
-  .sync-dot.busy { background: #fcd34d; box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.2); }
-  .sync-dot.err { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2); }
-
   .container {
     max-width: 960px;
     margin: 0 auto;
@@ -716,7 +693,6 @@
         </div>
       </div>
       <div class="header-meta">
-        <span class="sync-chip"><span class="sync-dot" id="syncDot"></span><span id="syncText">연결 중…</span></span>
         <div class="summary-pill" id="progressPill">설정 중</div>
       </div>
     </div>
@@ -846,7 +822,7 @@
     </section>
   </main>
 
-  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다 · 5초마다 자동 동기화</p>
+  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다</p>
   <div class="toast" id="toast"></div>
 
 <script>
@@ -1023,28 +999,10 @@ function hasAnyScore() {
   });
 }
 
-/* ---------------- sync indicator ---------------- */
+/* ---------------- sync state ---------------- */
 
-function setSync(kind) {
-  const dot = $("syncDot");
-  const text = $("syncText");
-  if (kind === "busy") {
-    dot.className = "sync-dot busy";
-    text.textContent = "저장 중…";
-    return;
-  }
-  if (kind === "err") {
-    dot.className = "sync-dot err";
-    text.textContent = failStreak >= 3 ? "서버 응답 대기 중…" : "연결 재시도 중…";
-    return;
-  }
-  dot.className = "sync-dot";
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  const ss = String(now.getSeconds()).padStart(2, "0");
-  text.textContent = `자동 동기화 · ${hh}:${mm}:${ss}`;
-}
+/* The page never shows a sync badge; polling runs silently in the background. */
+function setSync(kind) { /* no visible sync indicator */ }
 
 function showBoot(message) {
   $("bootBanner").classList.remove("hidden");
