@@ -13,6 +13,7 @@ import json
 import os
 import sqlite3
 import threading
+import time
 from datetime import datetime, timezone, timedelta
 
 from league import (
@@ -26,6 +27,11 @@ from league import (
 )
 
 KST = timezone(timedelta(hours=9))
+
+#: meta key holding the epoch seconds of the last write (drives keep-alive).
+LAST_MODIFIED_KEY = "last_modified_ts"
+#: Default sleep-prevention window after the last write (2 hours).
+KEEP_ALIVE_WINDOW_S = 7200.0
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -68,6 +74,11 @@ class ApiError(Exception):
 
 def _now() -> str:
     return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def _epoch() -> float:
+    """Current epoch seconds; separate so tests can freeze it."""
+    return time.time()
 
 
 def _encode_score(value) -> str:
@@ -125,6 +136,13 @@ class Store:
             conn.execute("BEGIN IMMEDIATE")
             yield conn
             conn.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'version'")
+            # Every write counts as an edit: this is what keeps the free instance
+            # awake for the next two hours (see keepalive.py). Reads never touch it.
+            conn.execute(
+                "INSERT INTO meta(key, value) VALUES (?, ?)"
+                " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (LAST_MODIFIED_KEY, repr(_epoch())),
+            )
             conn.commit()
         except BaseException:
             conn.rollback()
@@ -140,6 +158,43 @@ class Store:
             return int(row["value"]) if row else 0
         finally:
             conn.close()
+
+    def last_modified_ts(self) -> float | None:
+        """Epoch seconds of the last successful write, or None before the first one."""
+        conn = self.connect()
+        try:
+            row = conn.execute("SELECT value FROM meta WHERE key = ?", (LAST_MODIFIED_KEY,)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            return None
+        try:
+            return float(row["value"])
+        except (TypeError, ValueError):  # pragma: no cover - defensive
+            return None
+
+    def league_started(self) -> bool:
+        conn = self.connect()
+        try:
+            row = conn.execute("SELECT started FROM league WHERE id = 1").fetchone()
+            return bool(row["started"]) if row else False
+        finally:
+            conn.close()
+
+    def keep_alive_active(self, now: float | None = None, window: float = KEEP_ALIVE_WINDOW_S) -> bool:
+        """True while a running league was edited less than `window` seconds ago."""
+        now = _epoch() if now is None else now
+        if not self.league_started():
+            return False
+        ts = self.last_modified_ts()
+        return ts is not None and (now - ts) < window
+
+    def keep_alive_until(self, window: float = KEEP_ALIVE_WINDOW_S) -> float | None:
+        """Epoch seconds when the keep-alive window closes (None if nothing is running)."""
+        if not self.league_started():
+            return None
+        ts = self.last_modified_ts()
+        return None if ts is None else ts + window
 
     def get_state(self) -> dict:
         conn = self.connect()

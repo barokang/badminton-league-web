@@ -6,7 +6,10 @@ On Render:    uvicorn app:app --host 0.0.0.0 --port $PORT
 
 from __future__ import annotations
 
+import asyncio
 import os
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -14,7 +17,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from store import ApiError, Store
+from keepalive import DEFAULT_INTERVAL_S, KEEP_ALIVE_WINDOW_S, KeepAlive
+from store import KST, ApiError, Store
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = str(BASE_DIR / "data" / "league.db")
@@ -40,15 +44,65 @@ class RestoreIn(BaseModel):
     scores: dict[str, dict] = Field(default_factory=dict)
 
 
-def create_app(db_path: str | None = None) -> FastAPI:
+def _iso(epoch: float | None) -> str | None:
+    if epoch is None:
+        return None
+    return datetime.fromtimestamp(epoch, KST).isoformat(timespec="seconds")
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if not raw:
+        return default
+    try:
+        return float(raw)
+    except ValueError:  # pragma: no cover - bad env value keeps the default
+        return default
+
+
+def create_app(
+    db_path: str | None = None,
+    *,
+    keep_alive: bool | None = None,
+    keep_alive_interval: float | None = None,
+    keep_alive_window: float | None = None,
+    keep_alive_url: str | None = None,
+    keep_alive_ping=None,
+) -> FastAPI:
     store = Store(db_path or os.environ.get("DB_PATH", DEFAULT_DB_PATH))
+    interval = _env_float("KEEP_ALIVE_INTERVAL_S", DEFAULT_INTERVAL_S) if keep_alive_interval is None else keep_alive_interval
+    window = _env_float("KEEP_ALIVE_WINDOW_S", KEEP_ALIVE_WINDOW_S) if keep_alive_window is None else keep_alive_window
+    enabled = keep_alive
+    if enabled is None:
+        enabled = os.environ.get("KEEP_ALIVE_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
+    supervisor = KeepAlive(
+        store,
+        base_url=keep_alive_url,
+        interval=interval,
+        window=window,
+        ping=keep_alive_ping,
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        task = asyncio.create_task(supervisor.run_forever()) if enabled else None
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+
     app = FastAPI(
         title="배드민턴 리그전",
         version="1.0.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.store = store
+    app.state.keep_alive = supervisor
 
     @app.exception_handler(ApiError)
     async def _api_error_handler(_request: Request, exc: ApiError):
@@ -70,6 +124,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def health():
         info = store.health()
         info["dbPath"] = store.path
+        # Not shown on the board: the screen stays clean, but the state is
+        # visible here for checking that the free instance is being held awake.
+        info["keepAlive"] = {
+            "active": store.keep_alive_active(window=supervisor.window),
+            "windowSeconds": supervisor.window,
+            "intervalSeconds": supervisor.interval,
+            "lastModifiedAt": _iso(store.last_modified_ts()),
+            "keepAliveUntil": _iso(store.keep_alive_until(window=supervisor.window)),
+        }
         return info
 
     @app.post("/api/start")

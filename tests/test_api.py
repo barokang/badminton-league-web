@@ -20,7 +20,7 @@ def _free_port() -> int:
 
 @pytest.fixture()
 def base_url(tmp_path):
-    app = create_app(str(tmp_path / "league.db"))
+    app = create_app(str(tmp_path / "league.db"), keep_alive=False)
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -45,7 +45,7 @@ def make_server(tmp_path):
     servers = []
 
     def _make(name: str) -> str:
-        app = create_app(str(tmp_path / name))
+        app = create_app(str(tmp_path / name), keep_alive=False)
         port = _free_port()
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
         thread = threading.Thread(target=server.run, daemon=True)
@@ -328,3 +328,12 @@ def test_restore_validates_the_snapshot(base_url):
         timeout=10,
     )
     assert good.status_code == 422
+
+
+def test_cold_start_notice_is_shown_without_a_sync_label(base_url):
+    """슬립 해제에 걸리는 시간은 화면에 안내하되, 숨긴 동기화 표기는 되살리지 않는다."""
+    html = httpx.get(base_url + "/", timeout=10).text
+    assert "최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다" in html
+    assert html.count("약 50초") >= 3  # 부트 배너 · 설정 화면 · 하단 안내
+    assert "5초" not in html
+    assert "자동 동기화" not in html

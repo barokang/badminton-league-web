@@ -177,6 +177,26 @@
     box-shadow: var(--shadow);
   }
 
+  .boot-banner .boot-lines {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .boot-banner .boot-hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    opacity: 0.92;
+  }
+
+  .cold-start-note {
+    margin: 10px 4px 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    text-align: center;
+  }
+
   .spinner {
     width: 14px;
     height: 14px;
@@ -699,7 +719,13 @@
   </header>
 
   <div class="boot-banner" id="bootBanner">
-    <div class="inner"><span class="spinner"></span><span id="bootText">리그 데이터를 불러오는 중…</span></div>
+    <div class="inner">
+      <span class="spinner"></span>
+      <span class="boot-lines">
+        <span id="bootText">리그 데이터를 불러오는 중…</span>
+        <span class="boot-hint">최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다.</span>
+      </span>
+    </div>
   </div>
 
   <div class="container hidden" id="confirmWrap">
@@ -781,6 +807,7 @@
     <button type="button" class="start-btn" id="startBtn" onclick="startLeague()">
       대진표 만들고 경기 시작하기 →
     </button>
+    <p class="cold-start-note">ℹ️ 최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다.</p>
   </main>
 
   <!-- 2단계: 개인별 순위(위) & 경기결과 기록(아래) -->
@@ -822,7 +849,7 @@
     </section>
   </main>
 
-  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다</p>
+  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다<br>최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다</p>
   <div class="toast" id="toast"></div>
 
 <script>
@@ -1674,7 +1701,7 @@ async function poll() {
   } catch (err) {
     failStreak++;
     setSync("err");
-    if (!loaded) showBoot("서버가 잠들어 있으면 깨어나는 데 1분쯤 걸릴 수 있어요. 계속 연결을 시도합니다…");
+    if (!loaded) showBoot("서버가 잠들어 있으면 깨어나는 데 약 50초 정도 걸릴 수 있어요. 계속 연결을 시도합니다…");
   } finally {
     polling = false;
   }
@@ -1683,7 +1710,7 @@ async function poll() {
 async function boot() {
   showBoot("리그 데이터를 불러오는 중…");
   await poll();
-  if (!loaded) showBoot("서버 연결을 기다리는 중… 무료 서버는 잠들어 있으면 깨어나는 데 1분쯤 걸릴 수 있어요.");
+  if (!loaded) showBoot("서버 연결을 기다리는 중… 무료 서버는 잠들어 있으면 깨어나는 데 약 50초 정도 걸릴 수 있어요.");
   setInterval(poll, POLL_MS);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) poll();
