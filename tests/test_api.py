@@ -330,10 +330,23 @@ def test_restore_validates_the_snapshot(base_url):
     assert good.status_code == 422
 
 
-def test_cold_start_notice_is_shown_without_a_sync_label(base_url):
-    """슬립 해제에 걸리는 시간은 화면에 안내하되, 숨긴 동기화 표기는 되살리지 않는다."""
+def test_cold_start_notice_is_shown_only_on_the_loading_screen(base_url):
+    """슬립 해제에 걸리는 시간은 초기 로딩 화면에서만 안내하고, 페이지 하단에는 두지 않는다."""
     html = httpx.get(base_url + "/", timeout=10).text
-    assert "최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다" in html
-    assert html.count("약 50초") >= 3  # 부트 배너 · 설정 화면 · 하단 안내
-    assert "5초" not in html
+    notice = "최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다"
+
+    # 안내 문구는 부트 배너(로딩 화면) 안에 한 번만 들어간다.
+    assert html.count(notice) == 1
+    boot_block = html.split('id="bootBanner"', 1)[1].split("</div>", 1)[0]
+    assert notice in boot_block
+
+    # 페이지 하단에는 50초 안내가 없다.
+    foot_note = html.split('class="foot-note"', 1)[1].split("</p>", 1)[0]
+    assert "50초" not in foot_note
+    assert notice not in foot_note
+
+    # 로딩이 끝나면 배너를 숨기는 동작은 그대로다.
+    assert 'function hideBoot()' in html
+    assert 'bootBanner").classList.add("hidden")' in html
+
     assert "자동 동기화" not in html

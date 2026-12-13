@@ -166,28 +166,47 @@
 
   .boot-banner .inner {
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 12px;
+    border: 1.5px solid var(--win-border);
+    border-radius: 14px;
+    padding: 12px 14px;
     font-size: 12.5px;
     color: var(--muted);
     display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: var(--shadow);
+    align-items: flex-start;
+    gap: 10px;
+    box-shadow: 0 8px 22px rgba(20, 83, 45, 0.12);
   }
 
   .boot-banner .boot-lines {
     display: grid;
-    gap: 2px;
+    gap: 8px;
     min-width: 0;
   }
 
-  .boot-banner .boot-hint {
-    font-size: 11.5px;
-    color: var(--muted);
-    opacity: 0.92;
+  .boot-banner #bootText {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
   }
+
+  /* 로딩 중에만 보이는 슬립 해제 안내 — 눈에 띄게 강조하고, 본 화면이 뜨면 배너째 사라진다. */
+  .boot-banner .boot-hint {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--win-ink);
+    background: var(--win-bg);
+    border: 1px solid var(--win-border);
+    border-radius: 9px;
+    padding: 7px 10px;
+    word-break: keep-all;
+  }
+
+  .boot-banner .boot-hint .hint-icon { flex-shrink: 0; }
+  .boot-banner .spinner { margin-top: 3px; }
 
   .spinner {
     width: 14px;
@@ -710,13 +729,13 @@
     </div>
   </header>
 
-  <div class="boot-banner" id="bootBanner">
+  <div class="boot-banner" id="bootBanner" role="status" aria-live="polite">
     <div class="inner">
-      <span class="spinner"></span>
-      <span class="boot-lines">
+      <span class="spinner" aria-hidden="true"></span>
+      <div class="boot-lines">
         <span id="bootText">리그 데이터를 불러오는 중…</span>
-        <span class="boot-hint">최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다.</span>
-      </span>
+        <span class="boot-hint"><span class="hint-icon" aria-hidden="true">⏳</span><span>최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다.</span></span>
+      </div>
     </div>
   </div>
 
@@ -840,7 +859,7 @@
     </section>
   </main>
 
-  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다<br>최초 접속 시 서버 슬립을 깨우는 데 약 50초 정도 소요될 수 있습니다</p>
+  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다</p>
   <div class="toast" id="toast"></div>
 
 <script>
