@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#14532d" />
+<title>배드민턴 리그전 대진표</title>
+<style>
+  :root {
+    --bg: #f3f7f4;
+    --surface: #ffffff;
+    --surface-2: #eaf2ec;
+    --court: #14532d;
+    --court-2: #166534;
+    --court-line: rgba(255, 255, 255, 0.24);
+    --accent: #84cc16;
+    --accent-ink: #1a2e05;
+    --text: #111c15;
+    --muted: #52665a;
+    --border: #d5e2d9;
+    --win-bg: #ecfccb;
+    --win-border: #84cc16;
+    --win-ink: #365314;
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(17, 28, 21, 0.06);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09150e;
+      --surface: #112218;
+      --surface-2: #183022;
+      --court: #0f3d21;
+      --court-2: #14532d;
+      --court-line: rgba(255, 255, 255, 0.16);
+      --accent: #a3e635;
+      --accent-ink: #0f1f04;
+      --text: #ecf5ef;
+      --muted: #98b0a1;
+      --border: #23402e;
+      --win-bg: rgba(163, 230, 53, 0.16);
+      --win-border: #84cc16;
+      --win-ink: #bef264;
+      --danger: #f87171;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.45;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .header {
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-2) 100%);
+    color: #fff;
+    padding: 18px 16px 20px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .header::before,
+  .header::after {
+    content: "";
+    position: absolute;
+    border: 1.5px solid var(--court-line);
+    pointer-events: none;
+  }
+  .header::before {
+    inset: 10px 12px;
+    border-radius: 6px;
+  }
+  .header::after {
+    top: 10px;
+    bottom: 10px;
+    left: 50%;
+    width: 0;
+    border-left: 1.5px dashed var(--court-line);
+    border-right: none;
+    border-top: none;
+    border-bottom: none;
+  }
+
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shuttle-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: "Do Hyeon", "Jua", "Pretendard", sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .summary-pill {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .sync-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #a3e635;
+    box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.22);
+  }
+  .sync-dot.busy { background: #fcd34d; box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.2); }
+  .sync-dot.err { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.2); }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 14px 0;
+    display: grid;
+    gap: 14px;
+  }
+
+  .hidden { display: none !important; }
+
+  .boot-banner {
+    max-width: 960px;
+    margin: 14px auto 0;
+    padding: 0 14px;
+  }
+
+  .boot-banner .inner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow);
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    border-top-color: var(--court);
+    animation: spin 0.9s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .step-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--court);
+  }
+  @media (prefers-color-scheme: dark) {
+    .step-badge { color: var(--accent); }
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (min-width: 640px) {
+    .controls-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .seg.three { grid-template-columns: repeat(3, 1fr); }
+  .seg.four { grid-template-columns: repeat(4, 1fr); }
+
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .seg button.active {
+    background: var(--court);
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    height: 38px;
+  }
+
+  .stepper button {
+    width: 32px;
+    height: 30px;
+    border: none;
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .stepper-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  select.match-select {
+    width: 100%;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 10px;
+  }
+
+  .balance-note {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .balance-note strong { color: var(--text); }
+
+  .warn-badge {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .warn-badge { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  }
+
+  .players-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (min-width: 600px) {
+    .players-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 7px 10px;
+  }
+
+  .player-code {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--court);
+    color: #fff;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .player-input {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    width: 100%;
+    min-width: 0;
+    outline: none;
+    padding: 2px 0;
+  }
+
+  .player-input:focus { border-bottom: 1.5px solid var(--accent); }
+
+  .start-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 18px;
+    background: var(--court);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(20, 83, 45, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .start-btn:disabled { opacity: 0.6; cursor: progress; }
+
+  .board-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn.primary { background: var(--court); border-color: var(--court); color: #fff; }
+  .btn.danger { color: var(--danger); }
+  .btn:disabled { opacity: 0.55; cursor: progress; }
+
+  .confirm-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    box-shadow: var(--shadow);
+  }
+
+  .confirm-bar.show { display: flex; }
+
+  .rank-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .rank-table th {
+    text-align: left;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 6px 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rank-table th.num,
+  .rank-table td.num {
+    text-align: right;
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  .rank-table td {
+    padding: 9px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rank-table tr:last-child td { border-bottom: none; }
+
+  .rank-medal {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  .rank-1 .rank-medal { background: #fef08a; color: #854d0e; }
+  .rank-2 .rank-medal { background: #e2e8f0; color: #334155; }
+  .rank-3 .rank-medal { background: #fed7aa; color: #9a3412; }
+
+  .matches-list { display: grid; gap: 10px; }
+
+  @media (min-width: 720px) {
+    .matches-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .match-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    background: var(--surface);
+    display: grid;
+    gap: 8px;
+    transition: border-color 0.15s ease;
+  }
+
+  .match-card.done { border-color: rgba(132, 204, 22, 0.6); }
+
+  .match-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .match-num {
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 700;
+    color: var(--court);
+    background: var(--surface-2);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .match-num { color: var(--accent); }
+  }
+
+  .match-body {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .team-box {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 8px 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .team-box.winner {
+    background: var(--win-bg);
+    border-color: var(--win-border);
+  }
+
+  .team-names {
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    word-break: keep-all;
+    color: var(--text);
+  }
+
+  .team-box.winner .team-names { color: var(--win-ink); }
+
+  .score-ctrl { display: flex; align-items: center; gap: 4px; }
+
+  .score-btn {
+    width: 28px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .score-input {
+    width: 44px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+  }
+
+  .score-input:focus { border-color: var(--court); }
+  .score-input.saving { border-color: #fcd34d; }
+  .score-input.saved { border-color: var(--win-border); }
+
+  .vs-badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .foot-note {
+    max-width: 960px;
+    margin: 4px auto 0;
+    padding: 0 16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    max-width: min(92vw, 520px);
+    background: #1f2d24;
+    color: #fff;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #7f1d1d; }
+</style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="title-wrap">
+        <div class="shuttle-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L8 10h8L12 2z" fill="rgba(163,230,53,0.35)"/>
+            <path d="M8 10l-2 6h12l-2-6"/>
+            <circle cx="12" cy="19" r="3" fill="#a3e635" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <h1>배드민턴 리그전 대진표</h1>
+          <p class="subtitle" id="headerSub">복식 · 6명 · 15경기 · 11점제</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="sync-chip"><span class="sync-dot" id="syncDot"></span><span id="syncText">연결 중…</span></span>
+        <div class="summary-pill" id="progressPill">설정 중</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="boot-banner" id="bootBanner">
+    <div class="inner"><span class="spinner"></span><span id="bootText">리그 데이터를 불러오는 중…</span></div>
+  </div>
+
+  <div class="container hidden" id="confirmWrap">
+    <div class="confirm-bar" id="confirmBar">
+      <span id="confirmMsg"></span>
+      <div class="btn-group">
+        <button type="button" class="btn" onclick="cancelConfirm()">취소</button>
+        <button type="button" class="btn primary" onclick="acceptConfirm()">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1단계: 경기 방식 & 선수 이름 입력 -->
+  <main class="container" id="setupView">
+    <section class="card" aria-label="리그 설정">
+      <div class="card-head">
+        <h2 class="card-title">1. 경기 방식 설정</h2>
+        <span class="step-badge">1 / 2 단계</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <span class="field-label">경기 방식</span>
+          <div class="seg" role="group" aria-label="경기 방식">
+            <button type="button" id="btnSingles" onclick="setMode('singles')">단식</button>
+            <button type="button" id="btnDoubles" class="active" onclick="setMode('doubles')">복식</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">참가 인원</span>
+          <div class="stepper">
+            <button type="button" id="btnPlayerMinus" onclick="changePlayers(-1)" aria-label="인원 줄이기">−</button>
+            <span class="stepper-val" id="playerCountLabel">6명</span>
+            <button type="button" id="btnPlayerPlus" onclick="changePlayers(1)" aria-label="인원 늘리기">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">총 경기 수 (10~16)</span>
+          <select id="matchCountSelect" class="match-select" onchange="setMatchCount(Number(this.value))"></select>
+        </div>
+
+        <div class="field">
+          <span class="field-label">점수제</span>
+          <div class="seg four" role="group" aria-label="점수제">
+            <button type="button" data-pts="11" class="active" onclick="setTargetPoints(11)">11점</button>
+            <button type="button" data-pts="15" onclick="setTargetPoints(15)">15점</button>
+            <button type="button" data-pts="21" onclick="setTargetPoints(21)">21점</button>
+            <button type="button" data-pts="25" onclick="setTargetPoints(25)">25점</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="balance-note" id="balanceNote"></div>
+    </section>
+
+    <section class="card" aria-label="선수 이름 입력">
+      <div class="card-head">
+        <h2 class="card-title">2. 참가 선수 이름</h2>
+        <span style="font-size:12px;color:var(--muted);">비워 두면 A, B, C...로 들어가요</span>
+      </div>
+      <div class="players-grid" id="playersRow"></div>
+    </section>
+
+    <button type="button" class="start-btn" id="startBtn" onclick="startLeague()">
+      대진표 만들고 경기 시작하기 →
+    </button>
+  </main>
+
+  <!-- 2단계: 개인별 순위(위) & 경기결과 기록(아래) -->
+  <main class="container hidden" id="boardView">
+    <div class="board-toolbar">
+      <button type="button" class="btn" onclick="goToSetup()">← 경기방식 · 선수 수정</button>
+      <div class="btn-group">
+        <button type="button" class="btn primary" onclick="requestRegenerate()">대진표 다시 짜기</button>
+        <button type="button" class="btn danger" onclick="requestResetScores()">점수 초기화</button>
+      </div>
+    </div>
+
+    <section class="card" aria-label="개인별 순위표">
+      <div class="card-head">
+        <h2 class="card-title">🏆 개인별 순위</h2>
+        <span style="font-size:12px;color:var(--muted);">승리 횟수 → 총 득점 순 → 득실차 순</span>
+      </div>
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>선수</th>
+            <th class="num">경기</th>
+            <th class="num">승</th>
+            <th class="num">패</th>
+            <th class="num">총득점</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card" aria-label="경기결과 기록">
+      <div class="card-head">
+        <h2 class="card-title">🏸 경기결과 기록</h2>
+        <span style="font-size:12px;color:var(--muted);" id="targetHint">11점 선취</span>
+      </div>
+      <div class="matches-list" id="matchesList"></div>
+    </section>
+  </main>
+
+  <p class="foot-note" id="footNote">링크를 아는 사람은 누구나 점수를 입력할 수 있습니다 · 5초마다 자동 동기화</p>
+  <div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = "";
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const PER_MATCH = { singles: 2, doubles: 4 };
+const POLL_MS = 5000;
+
+const st = {
+  mode: "doubles",
+  playerCount: 6,
+  matchCount: 15,
+  targetPoints: 11,
+  names: LETTERS.slice(0, 12),
+  matches: [],
+  scores: {},
+  started: false
+};
+
+let baseCfg = { mode: "doubles", playerCount: 6, matchCount: 15 };
+let version = null;
+let screen = "setup";
+let setupTouched = false;
+let loaded = false;
+let structureSig = "";
+let matchEls = [];
+let pendingAction = null;
+let busy = false;
+let failStreak = 0;
+let polling = false;
+let flushing = false;
+let toastTimer = null;
+const pendingPatches = new Map();
+
+function $(id) { return document.getElementById(id); }
+
+/* ---------------- server api ---------------- */
+
+async function apiGet(path) {
+  const res = await fetch(API_BASE + path, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+async function apiSend(method, path, body) {
+  const res = await fetch(API_BASE + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data = await res.json();
+      detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data);
+    } catch (e) { /* body was not json */ }
+    const err = new Error("HTTP " + res.status + (detail ? " · " + detail : ""));
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+function applyState(data) {
+  const s = data.settings || {};
+  st.mode = s.mode === "singles" ? "singles" : "doubles";
+  st.playerCount = Number(s.playerCount) || 6;
+  st.matchCount = Number(s.matchCount) || 15;
+  st.targetPoints = Number(s.targetPoints) || 11;
+  st.names = Array.isArray(s.names) && s.names.length ? s.names.slice() : LETTERS.slice(0, 12);
+  st.started = Boolean(data.started);
+  st.matches = Array.isArray(data.matches) ? data.matches : [];
+  st.scores = data.scores && typeof data.scores === "object" ? data.scores : {};
+  baseCfg = { mode: st.mode, playerCount: st.playerCount, matchCount: st.matchCount };
+  overlayPending();
+}
+
+function overlayPending() {
+  pendingPatches.forEach((patch, idx) => {
+    if (!st.scores[idx]) st.scores[idx] = { s1: "", s2: "" };
+    if ("s1" in patch) st.scores[idx].s1 = patch.s1 === null ? "" : patch.s1;
+    if ("s2" in patch) st.scores[idx].s2 = patch.s2 === null ? "" : patch.s2;
+  });
+}
+
+function hasAnyScore() {
+  return Object.keys(st.scores).some(k => {
+    const sc = st.scores[k];
+    return sc && ((sc.s1 !== "" && sc.s1 !== null) || (sc.s2 !== "" && sc.s2 !== null));
+  });
+}
+
+/* ---------------- sync indicator ---------------- */
+
+function setSync(kind) {
+  const dot = $("syncDot");
+  const text = $("syncText");
+  if (kind === "busy") {
+    dot.className = "sync-dot busy";
+    text.textContent = "저장 중…";
+    return;
+  }
+  if (kind === "err") {
+    dot.className = "sync-dot err";
+    text.textContent = failStreak >= 3 ? "서버 응답 대기 중…" : "연결 재시도 중…";
+    return;
+  }
+  dot.className = "sync-dot";
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  text.textContent = `자동 동기화 · ${hh}:${mm}:${ss}`;
+}
+
+function showBoot(message) {
+  $("bootBanner").classList.remove("hidden");
+  $("bootText").textContent = message;
+}
+
+function hideBoot() {
+  $("bootBanner").classList.add("hidden");
+}
+
+function toast(message, isError) {
+  const el = $("toast");
+  el.textContent = message;
+  el.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = "toast"; }, isError ? 5200 : 2400);
+}
+
+/* ---------------- league math (display) ---------------- */
+
+function getEvenMatchOptions(mode, n) {
+  const per = PER_MATCH[mode];
+  let opts = [];
+  for (let m = 10; m <= 16; m++) if ((m * per) % n === 0) opts.push(m);
+  if (!opts.length) {
+    for (let m = 6; m <= 24; m++) if ((m * per) % n === 0) opts.push(m);
+  }
+  return opts;
+}
+
+function defaultMatchCount(mode, n) {
+  const even = getEvenMatchOptions(mode, n);
+  if (even.includes(14)) return 14;
+  if (even.includes(15)) return 15;
+  if (even.includes(12)) return 12;
+  const inRange = even.filter(m => m >= 10 && m <= 16);
+  if (inRange.length) return inRange[Math.floor(inRange.length / 2)];
+  return even[0];
+}
+
+function playerName(idx) {
+  const name = st.names[idx];
+  return name && String(name).trim() ? String(name).trim() : (LETTERS[idx] || "P" + (idx + 1));
+}
+
+function scoreNum(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function computeRankings() {
+  const stats = [];
+  for (let i = 0; i < st.playerCount; i++) {
+    stats.push({ idx: i, name: playerName(i), played: 0, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 });
+  }
+
+  let completed = 0;
+  st.matches.forEach((match, idx) => {
+    const sc = st.scores[idx] || {};
+    const s1 = scoreNum(sc.s1);
+    const s2 = scoreNum(sc.s2);
+    if (s1 === null || s2 === null) return;
+    completed++;
+    const t1Win = s1 > s2;
+    const t2Win = s2 > s1;
+    (match.team1 || []).forEach(p => {
+      if (!stats[p]) return;
+      stats[p].played++;
+      stats[p].pointsFor += s1;
+      stats[p].pointsAgainst += s2;
+      if (t1Win) stats[p].wins++;
+      else if (t2Win) stats[p].losses++;
+    });
+    (match.team2 || []).forEach(p => {
+      if (!stats[p]) return;
+      stats[p].played++;
+      stats[p].pointsFor += s2;
+      stats[p].pointsAgainst += s1;
+      if (t2Win) stats[p].wins++;
+      else if (t1Win) stats[p].losses++;
+    });
+  });
+
+  stats.sort((a, b) => {
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
+    const diffA = a.pointsFor - a.pointsAgainst;
+    const diffB = b.pointsFor - b.pointsAgainst;
+    if (diffB !== diffA) return diffB - diffA;
+    return a.idx - b.idx;
+  });
+
+  return { stats, completed };
+}
+
+/* ---------------- rendering ---------------- */
+
+function renderHeader() {
+  const modeKor = st.mode === "doubles" ? "복식" : "단식";
+  $("headerSub").textContent = `${modeKor} · ${st.playerCount}명 · ${st.matchCount}경기 · ${st.targetPoints}점제`;
+  const pill = $("progressPill");
+  if (screen === "setup") {
+    pill.textContent = loaded ? "1단계 · 설정" : "불러오는 중";
+  } else {
+    const { completed } = computeRankings();
+    pill.textContent = `${completed} / ${st.matches.length}경기 완료`;
+  }
+}
+
+function renderSetup() {
+  renderHeader();
+  $("btnSingles").classList.toggle("active", st.mode === "singles");
+  $("btnDoubles").classList.toggle("active", st.mode === "doubles");
+
+  $("playerCountLabel").textContent = `${st.playerCount}명`;
+  $("btnPlayerMinus").disabled = st.playerCount <= 4;
+  $("btnPlayerPlus").disabled = st.playerCount >= 12;
+
+  const evenOpts = getEvenMatchOptions(st.mode, st.playerCount);
+  if (!evenOpts.includes(st.matchCount)) {
+    st.matchCount = defaultMatchCount(st.mode, st.playerCount);
+  }
+  const per = PER_MATCH[st.mode];
+  const sel = $("matchCountSelect");
+  sel.innerHTML = "";
+  evenOpts.forEach(m => {
+    const each = (m * per) / st.playerCount;
+    const opt = document.createElement("option");
+    opt.value = String(m);
+    opt.textContent = `${m}경기 (전원 각 ${each}경기)`;
+    if (m === st.matchCount) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  document.querySelectorAll("[data-pts]").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.pts) === st.targetPoints);
+  });
+
+  const totalSlots = st.matchCount * per;
+  const eachGames = totalSlots / st.playerCount;
+  const note = $("balanceNote");
+  note.innerHTML = "";
+  const strong = document.createElement("strong");
+  strong.textContent = `${st.playerCount}명 전원 각 ${eachGames}경기`;
+  note.appendChild(strong);
+  note.appendChild(document.createTextNode(` 참여 · ${st.matchCount - eachGames}경기 휴식`));
+  if (st.matchCount < 10 || st.matchCount > 16) {
+    const badge = document.createElement("span");
+    badge.className = "warn-badge";
+    badge.textContent = `${st.playerCount}명은 10~16경기 내 균등 배정이 없어 가장 가까운 균등 경기수로 배정`;
+    note.appendChild(badge);
+  }
+
+  const row = $("playersRow");
+  row.innerHTML = "";
+  for (let i = 0; i < st.playerCount; i++) {
+    const chip = document.createElement("div");
+    chip.className = "player-chip";
+
+    const code = document.createElement("span");
+    code.className = "player-code";
+    code.textContent = LETTERS[i];
+
+    const input = document.createElement("input");
+    input.className = "player-input";
+    input.type = "text";
+    input.maxLength = 10;
+    input.value = st.names[i] && String(st.names[i]).trim() ? st.names[i] : LETTERS[i];
+    input.setAttribute("aria-label", `선수 ${LETTERS[i]} 이름`);
+    input.addEventListener("input", e => updatePlayerName(i, e.target.value));
+    input.addEventListener("blur", e => {
+      if (!e.target.value.trim()) {
+        e.target.value = LETTERS[i];
+        updatePlayerName(i, LETTERS[i]);
+      }
+    });
+
+    chip.appendChild(code);
+    chip.appendChild(input);
+    row.appendChild(chip);
+  }
+
+  const startBtn = $("startBtn");
+  if (!loaded) {
+    startBtn.textContent = "서버 연결을 기다리는 중…";
+    startBtn.disabled = true;
+  } else {
+    startBtn.disabled = busy;
+    startBtn.textContent = st.started && !settingsDirty()
+      ? "순위표 · 경기결과 화면으로 →"
+      : "대진표 만들고 경기 시작하기 →";
+  }
+}
+
+function settingsDirty() {
+  return st.mode !== baseCfg.mode || st.playerCount !== baseCfg.playerCount || st.matchCount !== baseCfg.matchCount;
+}
+
+function renderRanks() {
+  const { stats } = computeRankings();
+  const tbody = $("rankBody");
+  tbody.innerHTML = "";
+  let prevRank = 1;
+  stats.forEach((item, idx) => {
+    let rank = idx + 1;
+    if (idx > 0) {
+      const prev = stats[idx - 1];
+      if (prev.wins === item.wins && prev.pointsFor === item.pointsFor) rank = prevRank;
+    }
+    prevRank = rank;
+
+    const tr = document.createElement("tr");
+    if (rank <= 3) tr.className = `rank-${rank}`;
+
+    const tdRank = document.createElement("td");
+    const medal = document.createElement("span");
+    medal.className = "rank-medal";
+    medal.textContent = String(rank);
+    tdRank.appendChild(medal);
+
+    const tdName = document.createElement("td");
+    const strongName = document.createElement("strong");
+    strongName.textContent = item.name;
+    tdName.appendChild(strongName);
+
+    const tdPlayed = document.createElement("td");
+    tdPlayed.className = "num";
+    tdPlayed.textContent = String(item.played);
+
+    const tdWins = document.createElement("td");
+    tdWins.className = "num";
+    tdWins.style.fontWeight = "700";
+    tdWins.textContent = String(item.wins);
+
+    const tdLosses = document.createElement("td");
+    tdLosses.className = "num";
+    tdLosses.textContent = String(item.losses);
+
+    const tdPts = document.createElement("td");
+    tdPts.className = "num";
+    tdPts.style.fontWeight = "700";
+    tdPts.textContent = String(item.pointsFor);
+
+    tr.appendChild(tdRank);
+    tr.appendChild(tdName);
+    tr.appendChild(tdPlayed);
+    tr.appendChild(tdWins);
+    tr.appendChild(tdLosses);
+    tr.appendChild(tdPts);
+    tbody.appendChild(tr);
+  });
+}
+
+function makeTeamBox(matchIdx, teamKey, namesText) {
+  const box = document.createElement("div");
+  box.className = "team-box";
+
+  const namesDiv = document.createElement("div");
+  namesDiv.className = "team-names";
+  namesDiv.textContent = namesText;
+
+  const ctrl = document.createElement("div");
+  ctrl.className = "score-ctrl";
+
+  const minusBtn = document.createElement("button");
+  minusBtn.type = "button";
+  minusBtn.className = "score-btn";
+  minusBtn.textContent = "−";
+  minusBtn.setAttribute("aria-label", `${matchIdx + 1}경기 팀 점수 감소`);
+  minusBtn.addEventListener("click", () => stepScore(matchIdx, teamKey, -1));
+
+  const input = document.createElement("input");
+  input.className = "score-input";
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = "0";
+  input.max = "99";
+  input.placeholder = "-";
+  input.setAttribute("aria-label", `${matchIdx + 1}경기 ${teamKey === "s1" ? "팀 1" : "팀 2"} 점수`);
+  input.addEventListener("change", e => commitScore(matchIdx, teamKey, e.target.value));
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
+  const plusBtn = document.createElement("button");
+  plusBtn.type = "button";
+  plusBtn.className = "score-btn";
+  plusBtn.textContent = "+";
+  plusBtn.setAttribute("aria-label", `${matchIdx + 1}경기 팀 점수 증가`);
+  plusBtn.addEventListener("click", () => stepScore(matchIdx, teamKey, 1));
+
+  ctrl.appendChild(minusBtn);
+  ctrl.appendChild(input);
+  ctrl.appendChild(plusBtn);
+  box.appendChild(namesDiv);
+  box.appendChild(ctrl);
+  return { box, input };
+}
+
+function buildMatches() {
+  const list = $("matchesList");
+  list.innerHTML = "";
+  matchEls = [];
+  st.matches.forEach((match, idx) => {
+    const card = document.createElement("div");
+    card.className = "match-card";
+
+    const top = document.createElement("div");
+    top.className = "match-top";
+    const numBadge = document.createElement("span");
+    numBadge.className = "match-num";
+    numBadge.textContent = `${idx + 1}경기`;
+    const status = document.createElement("span");
+    top.appendChild(numBadge);
+    top.appendChild(status);
+
+    const body = document.createElement("div");
+    body.className = "match-body";
+    const vs = document.createElement("div");
+    vs.className = "vs-badge";
+    vs.textContent = "VS";
+
+    const t1 = (match.team1 || []).map(playerName).join(", ");
+    const t2 = (match.team2 || []).map(playerName).join(", ");
+    const box1 = makeTeamBox(idx, "s1", t1);
+    const box2 = makeTeamBox(idx, "s2", t2);
+
+    body.appendChild(box1.box);
+    body.appendChild(vs);
+    body.appendChild(box2.box);
+    card.appendChild(top);
+    card.appendChild(body);
+    list.appendChild(card);
+
+    matchEls.push({ card, status, box1: box1.box, box2: box2.box, in1: box1.input, in2: box2.input });
+  });
+}
+
+function updateMatchCards() {
+  st.matches.forEach((match, idx) => {
+    const el = matchEls[idx];
+    if (!el) return;
+    const sc = st.scores[idx] || { s1: "", s2: "" };
+    const s1 = scoreNum(sc.s1);
+    const s2 = scoreNum(sc.s2);
+    const hasBoth = s1 !== null && s2 !== null;
+    const t1Win = hasBoth && s1 > s2;
+    const t2Win = hasBoth && s2 > s1;
+
+    const v1 = sc.s1 === "" || sc.s1 === null ? "" : String(sc.s1);
+    const v2 = sc.s2 === "" || sc.s2 === null ? "" : String(sc.s2);
+    const active = document.activeElement;
+    if (el.in1 !== active && el.in1.value !== v1) el.in1.value = v1;
+    if (el.in2 !== active && el.in2.value !== v2) el.in2.value = v2;
+
+    el.box1.classList.toggle("winner", t1Win);
+    el.box2.classList.toggle("winner", t2Win);
+    el.card.classList.toggle("done", hasBoth);
+    el.status.textContent = hasBoth
+      ? (t1Win ? "팀 1 승" : t2Win ? "팀 2 승" : "무승부")
+      : "점수 입력 대기";
+  });
+}
+
+function renderBoardData() {
+  renderHeader();
+  $("targetHint").textContent = `${st.targetPoints}점 선취`;
+  renderRanks();
+  const sig = `${st.matches.length}|${st.mode}|${st.playerCount}|${st.names.join("\u0001")}`;
+  if (sig !== structureSig) {
+    buildMatches();
+    structureSig = sig;
+  }
+  updateMatchCards();
+}
+
+function render() {
+  const setupEl = $("setupView");
+  const boardEl = $("boardView");
+  if (screen === "setup") {
+    setupEl.classList.remove("hidden");
+    boardEl.classList.add("hidden");
+    renderSetup();
+  } else {
+    setupEl.classList.add("hidden");
+    boardEl.classList.remove("hidden");
+    renderBoardData();
+  }
+}
+
+/* ---------------- setup interactions ---------------- */
+
+function setMode(mode) {
+  if (st.mode === mode) return;
+  st.mode = mode;
+  st.matchCount = defaultMatchCount(st.mode, st.playerCount);
+  setupTouched = true;
+  renderSetup();
+}
+
+function changePlayers(delta) {
+  const next = st.playerCount + delta;
+  if (next < 4 || next > 12) return;
+  st.playerCount = next;
+  st.matchCount = defaultMatchCount(st.mode, st.playerCount);
+  setupTouched = true;
+  renderSetup();
+}
+
+function setMatchCount(m) {
+  st.matchCount = m;
+  setupTouched = true;
+  renderSetup();
+}
+
+function setTargetPoints(pts) {
+  st.targetPoints = pts;
+  setupTouched = true;
+  renderSetup();
+}
+
+function updatePlayerName(idx, value) {
+  const trimmed = String(value || "").trim();
+  st.names[idx] = trimmed || LETTERS[idx];
+  setupTouched = true;
+}
+
+/* ---------------- league actions ---------------- */
+
+async function startLeague() {
+  if (busy) return;
+  if (!loaded) {
+    toast("서버에 연결하는 중입니다. 잠시 후 다시 눌러 주세요.", true);
+    return;
+  }
+  const willRebuild = !st.started || settingsDirty();
+  if (willRebuild && st.started && hasAnyScore()) {
+    showConfirm("설정이 바뀌어 대진표를 새로 짜면 입력된 점수가 모두 지워집니다. 계속할까요?", () => doStart(true));
+    return;
+  }
+  doStart(willRebuild);
+}
+
+async function doStart(regenerate) {
+  if (busy) return;
+  busy = true;
+  const startBtn = $("startBtn");
+  if (startBtn) { startBtn.disabled = true; startBtn.textContent = "대진표 만드는 중…"; }
+  setSync("busy");
+  try {
+    const data = await apiSend("POST", "/api/start", {
+      mode: st.mode,
+      playerCount: st.playerCount,
+      matchCount: st.matchCount,
+      targetPoints: st.targetPoints,
+      names: st.names.slice(),
+      regenerate: Boolean(regenerate)
+    });
+    version = data.version;
+    applyState(data);
+    setupTouched = false;
+    screen = "board";
+    structureSig = "";
+    render();
+    setSync("ok");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    toast("경기를 시작하지 못했어요: " + err.message, true);
+    renderSetup();
+  } finally {
+    busy = false;
+    if (screen === "setup") renderSetup();
+  }
+}
+
+function goToSetup() {
+  cancelConfirm();
+  screen = "setup";
+  setupTouched = false;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function requestRegenerate() {
+  if (!hasAnyScore()) {
+    doStart(true);
+    return;
+  }
+  showConfirm("입력된 점수를 비우고 새 조합으로 대진표를 다시 짤까요?", () => doStart(true));
+}
+
+async function requestResetScores() {
+  if (!hasAnyScore()) {
+    toast("비울 점수가 없습니다.");
+    return;
+  }
+  showConfirm("모든 경기의 입력 점수를 비울까요?", async () => {
+    setSync("busy");
+    try {
+      const data = await apiSend("POST", "/api/scores/reset", {});
+      version = data.version;
+      applyState(data);
+      structureSig = "";
+      render();
+      setSync("ok");
+    } catch (err) {
+      setSync("err");
+      toast("점수를 초기화하지 못했어요: " + err.message, true);
+    }
+  });
+}
+
+function showConfirm(message, fn) {
+  pendingAction = fn;
+  $("confirmMsg").textContent = message;
+  $("confirmWrap").classList.remove("hidden");
+  $("confirmBar").classList.add("show");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function cancelConfirm() {
+  pendingAction = null;
+  $("confirmBar").classList.remove("show");
+  $("confirmWrap").classList.add("hidden");
+}
+
+function acceptConfirm() {
+  const fn = pendingAction;
+  cancelConfirm();
+  if (fn) fn();
+}
+
+/* ---------------- score entry & sync ---------------- */
+
+function currentScore(idx, teamKey) {
+  const el = matchEls[idx];
+  if (el) {
+    const input = teamKey === "s1" ? el.in1 : el.in2;
+    if (document.activeElement === input) return input.value;
+  }
+  const sc = st.scores[idx];
+  if (!sc) return "";
+  const v = sc[teamKey];
+  return v === null || v === undefined ? "" : v;
+}
+
+function queuePatch(idx, patch) {
+  const merged = Object.assign({}, pendingPatches.get(idx) || {}, patch);
+  pendingPatches.set(idx, merged);
+  if (!st.scores[idx]) st.scores[idx] = { s1: "", s2: "" };
+  if ("s1" in patch) st.scores[idx].s1 = patch.s1 === null ? "" : patch.s1;
+  if ("s2" in patch) st.scores[idx].s2 = patch.s2 === null ? "" : patch.s2;
+}
+
+function commitScore(idx, teamKey, raw) {
+  const text = raw === null || raw === undefined ? "" : String(raw).trim();
+  const value = text === "" ? null : Math.max(0, Math.min(99, parseInt(text, 10) || 0));
+  const patch = {};
+  patch[teamKey] = value;
+  queuePatch(idx, patch);
+  renderBoardData();
+  flushPending();
+}
+
+function stepScore(idx, teamKey, delta) {
+  const cur = currentScore(idx, teamKey);
+  const base = cur === "" || cur === null ? 0 : Number(cur);
+  const next = Math.max(0, Math.min(99, (Number.isFinite(base) ? base : 0) + delta));
+  commitScore(idx, teamKey, String(next));
+}
+
+async function flushPending() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    while (pendingPatches.size) {
+      const entry = pendingPatches.entries().next().value;
+      const idx = entry[0];
+      const patch = entry[1];
+      setSync("busy");
+      try {
+        const data = await apiSend("PUT", `/api/matches/${idx}/score`, patch);
+        pendingPatches.delete(idx);
+        version = data.version;
+        if (!st.scores[idx]) st.scores[idx] = { s1: "", s2: "" };
+        if (data.match) {
+          st.scores[idx].s1 = data.match.s1;
+          st.scores[idx].s2 = data.match.s2;
+        }
+        renderBoardData();
+        setSync("ok");
+      } catch (err) {
+        if (err.status >= 400 && err.status < 500 && err.status !== 429) {
+          pendingPatches.delete(idx);
+          delete st.scores[idx];
+          renderBoardData();
+          toast("이 점수는 저장되지 않았습니다 — 다른 기기에서 대진표가 바뀐 것 같아요.", true);
+          poll();
+          continue;
+        }
+        setSync("err");
+        failStreak++;
+        return; // keep the patch queued; the 5 s poll retries it
+      }
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+/* ---------------- polling ---------------- */
+
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    const data = await apiGet("/api/state");
+    failStreak = 0;
+    if (!loaded) {
+      loaded = true;
+      applyState(data);
+      screen = data.started || hasAnyScore() ? "board" : "setup";
+      render();
+      hideBoot();
+      setSync("ok");
+    } else if (data.version !== version) {
+      if (screen === "board") {
+        applyState(data);
+        if (!st.started && !st.matches.length) {
+          screen = "setup";
+          setupTouched = false;
+          structureSig = "";
+          render();
+          toast("서버에 리그 정보가 없습니다. 다시 설정해 주세요.", true);
+        } else {
+          renderBoardData();
+        }
+        setSync("ok");
+      } else if (!setupTouched) {
+        // stay on the setup screen the user is looking at; only refresh its data
+        applyState(data);
+        renderSetup();
+        setSync("ok");
+      } else {
+        setSync("ok");
+      }
+    } else {
+      setSync("ok");
+    }
+    if (pendingPatches.size) flushPending();
+  } catch (err) {
+    failStreak++;
+    setSync("err");
+    if (!loaded) showBoot("서버가 잠들어 있으면 깨어나는 데 1분쯤 걸릴 수 있어요. 계속 연결을 시도합니다…");
+  } finally {
+    polling = false;
+  }
+}
+
+async function boot() {
+  showBoot("리그 데이터를 불러오는 중…");
+  await poll();
+  if (!loaded) showBoot("서버 연결을 기다리는 중… 무료 서버는 잠들어 있으면 깨어나는 데 1분쯤 걸릴 수 있어요.");
+  setInterval(poll, POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) poll();
+  });
+}
+
+render();
+boot();
+</script>
+</body>
+</html>
