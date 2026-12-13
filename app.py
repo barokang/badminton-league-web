@@ -132,6 +132,9 @@ def create_app(
             "intervalSeconds": supervisor.interval,
             "lastModifiedAt": _iso(store.last_modified_ts()),
             "keepAliveUntil": _iso(store.keep_alive_until(window=supervisor.window)),
+            # process-local counters: proof that this instance is pinging itself
+            "pingsSent": supervisor.pings_sent,
+            "lastPingAt": _iso(supervisor.last_ping_at),
         }
         return info
 

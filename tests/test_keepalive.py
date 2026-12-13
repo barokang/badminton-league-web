@@ -233,6 +233,8 @@ def test_health_endpoint_reports_the_keep_alive_state(tmp_path, clock):
     assert info["windowSeconds"] == KEEP_ALIVE_WINDOW_S
     assert info["keepAliveUntil"].startswith("20")
     assert info["lastModifiedAt"] is not None
+    assert info["pingsSent"] == 0
+    assert info["lastPingAt"] is None
 
 
 def test_health_endpoint_before_a_league_starts(tmp_path, clock):
@@ -241,6 +243,7 @@ def test_health_endpoint_before_a_league_starts(tmp_path, clock):
     assert info["active"] is False
     assert info["keepAliveUntil"] is None
     assert info["lastModifiedAt"] is None
+    assert info["pingsSent"] == 0
 
 
 def test_lifespan_runs_the_ping_loop_and_stops_on_shutdown(tmp_path, clock):
@@ -270,6 +273,8 @@ def test_lifespan_runs_the_ping_loop_and_stops_on_shutdown(tmp_path, clock):
             time.sleep(0.02)
     assert calls, "the lifespan loop should have pinged the public health URL"
     assert set(calls) == {"https://example.test/api/health"}
+    assert app.state.keep_alive.pings_sent >= 1
+    assert app.state.keep_alive.last_ping_at is not None
     sent = len(calls)
     time.sleep(0.2)
     assert len(calls) == sent, "the loop must stop when the app shuts down"
